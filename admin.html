@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - About Page CMS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; color: #1e293b; padding: 30px 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 24px; padding: 40px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+        h1 { font-size: 2rem; color: #0f172a; margin-bottom: 8px; }
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1rem; transition: border-color 0.3s; font-family: inherit; }
+        input:focus, textarea:focus { outline: none; border-color: gold; }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn { background: #0f172a; color: white; padding: 14px 32px; border: none; border-radius: 40px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn:hover { background: gold; color: black; transform: scale(1.02); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .message { padding: 12px 18px; border-radius: 12px; margin-top: 15px; display: none; }
+        .message.success { background: #dcfce7; color: #166534; display: block; }
+        .message.error { background: #fee2e2; color: #991b1b; display: block; }
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e2e8f0; border-top: 3px solid gold; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 10px; vertical-align: middle; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .back-link { display: inline-block; margin-top: 20px; color: #1e4663; text-decoration: none; }
+        .back-link:hover { color: gold; }
+        @media (max-width: 768px) { .container { padding: 25px; } h1 { font-size: 1.6rem; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚙️ About Page CMS</h1>
+        <p class="subtitle">Update your company information below.</p>
+
+        <!-- Loading state -->
+        <div id="loadingIndicator" style="text-align:center; padding:20px;">
+            <span class="loading-spinner"></span> Loading current data...
+        </div>
+
+        <!-- Form (initially hidden) -->
+        <form id="aboutForm" style="display:none;">
+            <div class="form-group">
+                <label for="company_name">Company Name</label>
+                <input type="text" id="company_name" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" rows="3" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="mission">Mission</label>
+                <textarea id="mission" rows="2" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="vision">Vision</label>
+                <textarea id="vision" rows="2" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="image_url">Image URL</label>
+                <input type="url" id="image_url" placeholder="https://example.com/image.jpg">
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">💾 Update About Page</button>
+        </form>
+
+        <!-- Message container -->
+        <div id="message" class="message"></div>
+
+        <a href="index.html" class="back-link">← Back to About Page</a>
+    </div>
+
+    <script>
+        const API_URL = 'api.php';
+        const form = document.getElementById('aboutForm');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const messageDiv = document.getElementById('message');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Load existing data and populate form
+        async function loadData() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                document.getElementById('company_name').value = data.company_name || '';
+                document.getElementById('description').value = data.description || '';
+                document.getElementById('mission').value = data.mission || '';
+                document.getElementById('vision').value = data.vision || '';
+                document.getElementById('image_url').value = data.image_url || '';
+
+                loadingIndicator.style.display = 'none';
+                form.style.display = 'block';
+
+            } catch (error) {
+                loadingIndicator.innerHTML = '❌ Failed to load data. Please refresh.';
+                console.error('Error:', error);
+            }
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Handle form submit
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Disable button to prevent double submit
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '⏳ Saving...';
+
+            // Collect data
+            const data = {
+                company_name: document.getElementById('company_name').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                mission: document.getElementById('mission').value.trim(),
+                vision: document.getElementById('vision').value.trim(),
+                image_url: document.getElementById('image_url').value.trim()
+            };
+
+            // Validate
+            if (!data.company_name || !data.description || !data.mission || !data.vision) {
+                showMessage('⚠️ All fields except Image URL are required.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '💾 Update About Page';
+                return;
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('✅ ' + result.message, 'success');
+                } else {
+                    showMessage('❌ ' + (result.error || 'Failed to update.'), 'error');
+                }
+
+            } catch (error) {
+                showMessage('❌ Network error. Please try again.', 'error');
+                console.error('Error:', error);
+            }
+
+            // Re-enable button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '💾 Update About Page';
+        });
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

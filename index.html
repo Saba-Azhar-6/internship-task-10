@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us | InnovateHub</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; color: #1e293b; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; border-radius: 24px; padding: 40px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
+        .loading { text-align: center; padding: 60px 20px; color: #94a3b8; font-size: 1.2rem; }
+        .about-image { width: 100%; max-height: 350px; object-fit: cover; border-radius: 16px; margin-bottom: 25px; }
+        .company-name { font-size: 2.8rem; color: #0f172a; margin-bottom: 15px; }
+        .company-desc { font-size: 1.2rem; color: #475569; line-height: 1.7; margin-bottom: 30px; }
+        .mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .mv-box { background: #f8fafc; padding: 25px; border-radius: 16px; border-left: 5px solid gold; }
+        .mv-box h3 { color: #0f172a; margin-bottom: 8px; }
+        .mv-box p { color: #475569; line-height: 1.6; }
+        .admin-link { text-align: center; margin-top: 40px; padding-top: 25px; border-top: 2px solid #e2e8f0; }
+        .admin-link a { color: #1e4663; text-decoration: none; font-weight: 600; transition: 0.3s; }
+        .admin-link a:hover { color: gold; }
+        @media (max-width: 768px) {
+            .mv-grid { grid-template-columns: 1fr; }
+            .company-name { font-size: 2rem; }
+        }
+        @media (max-width: 480px) {
+            .container { padding: 20px; }
+            .company-name { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="aboutContainer">
+        <div class="loading">Loading company information...</div>
+    </div>
+
+    <script>
+        const API_URL = 'api.php';
+
+        async function loadAboutData() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                renderAbout(data);
+            } catch (error) {
+                document.getElementById('aboutContainer').innerHTML = `
+                    <div style="text-align:center; padding:40px; color:red;">
+                        ❌ Failed to load data. Please try again.
+                    </div>
+                `;
+                console.error('Error:', error);
+            }
+        }
+
+        function renderAbout(data) {
+            const container = document.getElementById('aboutContainer');
+            container.innerHTML = `
+                <img class="about-image" src="${data.image_url || 'https://picsum.photos/seed/default/800/400'}" alt="${data.company_name}" onerror="this.src='https://picsum.photos/seed/fallback/800/400'">
+                <h1 class="company-name">${escapeHtml(data.company_name)}</h1>
+                <p class="company-desc">${escapeHtml(data.description)}</p>
+                <div class="mv-grid">
+                    <div class="mv-box">
+                        <h3>🚀 Mission</h3>
+                        <p>${escapeHtml(data.mission)}</p>
+                    </div>
+                    <div class="mv-box">
+                        <h3>👁️ Vision</h3>
+                        <p>${escapeHtml(data.vision)}</p>
+                    </div>
+                </div>
+                <div class="admin-link">
+                    <a href="admin.html">⚙️ Admin Panel (Update About Page)</a>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAboutData);
+    </script>
+</body>
+</html>
